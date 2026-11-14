@@ -2,14 +2,14 @@
 //  NFCViewModel.swift
 //  NFC_ADS
 //
-//  View‑Model (MVVM) que conecta a UI ao NFCManager.
+//  Updated to handle both RA and Name from NFC tag.
 //
 
 import Foundation
 import Combine
 
 final class NFCViewModel: NSObject, ObservableObject {
-    // Dados do aluno que foram lidos
+    // Dados do aluno lidos da tag
     @Published var student: Student?
     // Mensagem de erro (ex.: NFC não suportado ou falha de leitura)
     @Published var errorMessage: String?
@@ -22,11 +22,16 @@ final class NFCViewModel: NSObject, ObservableObject {
 
     override init() {
         super.init()
-        // Quando o manager emite um RA, criamos/atualizamos o Student
+        // Combina RA e Nome emitidos pelo NFCManager
         nfcManager.$scannedRA
-            .compactMap { $0 }
-            .sink { [weak self] ra in
-                self?.student = Student(name: "", ra: ra)
+            .combineLatest(nfcManager.$scannedName)
+            .compactMap { ra, name -> Student? in
+                guard let ra = ra else { return nil }
+                return Student(name: name ?? "", ra: ra)
+            }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] student in
+                self?.student = student
                 self?.isScanning = false
             }
             .store(in: &cancellables)

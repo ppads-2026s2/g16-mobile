@@ -22,6 +22,7 @@
           </BuildActionEntry>
        </BuildActionEntries>
     </BuildAction>
+
     <TestAction
        buildConfiguration = "Debug"
        selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
@@ -29,6 +30,7 @@
        shouldUseLaunchSchemeArgsEnv = "YES"
        shouldAutocreateTestPlan = "YES">
     </TestAction>
+
     <LaunchAction
        buildConfiguration = "Debug"
        selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
@@ -49,14 +51,8 @@
              ReferencedContainer = "container:NFC_ADS.xcodeproj">
           </BuildableReference>
        </BuildableProductRunnable>
-       <EnvironmentVariables>
-          <EnvironmentVariable
-             key = "SIMULATE_NFC"
-             value = "1"
-             isEnabled = "YES">
-          </EnvironmentVariable>
-       </EnvironmentVariables>
     </LaunchAction>
+
     <ProfileAction
        buildConfiguration = "Release"
        shouldUseLaunchSchemeArgsEnv = "YES"
@@ -73,9 +69,11 @@
           </BuildableReference>
        </BuildableProductRunnable>
     </ProfileAction>
+
     <AnalyzeAction
        buildConfiguration = "Debug">
     </AnalyzeAction>
+
     <ArchiveAction
        buildConfiguration = "Release"
        revealArchiveInOrganizer = "YES">

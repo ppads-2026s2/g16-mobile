@@ -55,11 +55,11 @@ struct ContentView: View {
         .padding(.horizontal, 24)
         .onAppear {
             // Habilita simulação quando a variável de ambiente está setada
-            #if DEBUG
-            if ProcessInfo.processInfo.environment["SIMULATE_NFC"] == "1" {
-                viewModel.nfcManager.isSimulationEnabled = true
-            }
-            #endif
+//            #if DEBUG
+//            if ProcessInfo.processInfo.environment["SIMULATE_NFC"] == "1" {
+//                viewModel.nfcManager.isSimulationEnabled = true
+//            }
+//            #endif
         }
     }
 }
