@@ -1,37 +1,88 @@
 import Foundation
 
+enum ApiErro: LocalizedError {
+    case naoAutenticado
+    case servidor(String)
+    case rede(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .naoAutenticado: return "Sua sessão expirou. Entre de novo."
+        case .servidor(let m): return m
+        case .rede(let m): return "Sem conexão com o servidor (\(m))."
+        }
+    }
+}
+
 final class APIClient {
     static let shared = APIClient()
     private init() {}
-    
-    /// Envia o RA para o backend (URL placeholder). Substitua pela URL real quando a API estiver pronta.
-    func sendRA(_ ra: String) {
-        guard let url = URL(string: "https://your-backend-onrender.com/api/presence") else {
-            print("⚠️ URL inválida")
-            return
+
+    /// Troque pelo endereço do Render (ou o IP do computador em desenvolvimento).
+    var baseURL = URL(string: "https://SEU-SERVICO.onrender.com")!
+    var token: String?
+
+    private let decoder = JSONDecoder()
+
+    // MARK: - Chamadas
+
+    func login(email: String, senha: String) async throws -> LoginResposta {
+        let r: LoginResposta = try await enviar("POST", "/api/auth/login",
+                                                corpo: ["email": email, "senha": senha], autenticado: false)
+        token = r.token
+        return r
+    }
+
+    func sessoesDoDia() async throws -> [SessaoPorta] {
+        try await enviar("GET", "/api/assistente/sessoes")
+    }
+
+    /// Leitura do cartão (ou RA digitado).
+    func registrarPresenca(sessaoId: Int64, ra: String, saida: Bool = false, cartao: Bool = true) async throws -> ResultadoPorta {
+        try await enviar("POST", "/api/assistente/sessoes/\(sessaoId)/presencas",
+                         corpo: ["ra": ra, "tipo": saida ? "SAIDA" : "ENTRADA", "metodo": cartao ? "CARTAO" : "MANUAL"])
+    }
+
+    /// Extra (depois do início, com vaga). nome só é exigido quando o RA não tem conta.
+    func registrarExtra(sessaoId: Int64, ra: String, nome: String?) async throws -> ResultadoPorta {
+        var corpo: [String: String] = ["ra": ra, "metodo": "CARTAO"]
+        if let nome, !nome.isEmpty { corpo["nome"] = nome }
+        return try await enviar("POST", "/api/assistente/sessoes/\(sessaoId)/extras", corpo: corpo)
+    }
+
+    /// Antes do início: inscreve na hora (confirmada ou fila).
+    func inscreverNaPorta(sessaoId: Int64, ra: String) async throws -> ResultadoPorta {
+        try await enviar("POST", "/api/assistente/sessoes/\(sessaoId)/inscricoes", corpo: ["ra": ra])
+    }
+
+    // MARK: - Base
+
+    private func enviar<T: Decodable>(_ metodo: String, _ caminho: String,
+                                      corpo: [String: String]? = nil,
+                                      autenticado: Bool = true) async throws -> T {
+        var req = URLRequest(url: baseURL.appendingPathComponent(caminho))
+        req.httpMethod = metodo
+        req.timeoutInterval = 60 // o Render grátis pode estar "acordando"
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let corpo {
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.httpBody = try JSONSerialization.data(withJSONObject: corpo)
         }
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        let json = ["ra": ra]
+        if autenticado, let token {
+            req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        let (dados, resposta): (Data, URLResponse)
         do {
-            request.httpBody = try JSONSerialization.data(withJSONObject: json, options: [])
+            (dados, resposta) = try await URLSession.shared.data(for: req)
         } catch {
-            print("⚠️ Erro ao serializar JSON: \(error)")
-            return
+            throw ApiErro.rede(error.localizedDescription)
         }
-        let task = URLSession.shared.dataTask(with: request) { data, response, error in
-            if let error = error {
-                print("❌ Erro de rede: \(error)")
-                return
-            }
-            guard let http = response as? HTTPURLResponse else { return }
-            if (200...299).contains(http.statusCode) {
-                print("✅ RA \(ra) enviado com sucesso")
-            } else {
-                print("⚠️ Resposta inesperada: \(http.statusCode)")
-            }
+        let status = (resposta as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 401 { throw ApiErro.naoAutenticado }
+        guard (200...299).contains(status) else {
+            let msg = (try? decoder.decode(ErroApi.self, from: dados).mensagem) ?? "Erro \(status)"
+            throw ApiErro.servidor(msg)
         }
-        task.resume()
+        return try decoder.decode(T.self, from: dados)
     }
 }

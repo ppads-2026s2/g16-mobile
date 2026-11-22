@@ -12,7 +12,7 @@ final class NFCManager: NSObject, ObservableObject, NFCNDEFReaderSessionDelegate
 
     func startScanning() {
         if isSimulationEnabled {
-            // Simulação rápida de 0.5 s – RA e Nome
+            // Simulação rápida de 0.5 s – RA e Nome
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 self.handleScannedRA("12345678", name: "Aluno Teste")
             }
@@ -28,17 +28,28 @@ final class NFCManager: NSObject, ObservableObject, NFCNDEFReaderSessionDelegate
     }
 
     private func handleScannedRA(_ ra: String, name: String) {
-        let trimmedRA = ra.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Limpar o RA deixando apenas dígitos
+        let limpoRA = ra.filter { $0.isNumber }
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        self.scannedRA = trimmedRA
+
+        guard limpoRA.count == 8 else {
+            self.errorMessage = "RA inválido no cartão: deve conter 8 dígitos."
+            return
+        }
+
+        self.scannedRA = limpoRA
         self.scannedName = trimmedName
-        // Mock – troque por chamada real quando a API estiver pronta
-        print("[Mock] RA \(trimmedRA) e Nome \(trimmedName) prontos para ser enviados.")
+        print("[NFC] RA \(limpoRA) e Nome \(trimmedName) lidos.")
     }
 
     // MARK: - NFCNDEFReaderSessionDelegate
     func readerSession(_ session: NFCNDEFReaderSession, didInvalidateWithError error: Error) {
         DispatchQueue.main.async {
+            // Não exibir erro se o usuário apenas cancelou a leitura
+            if let nfcError = error as? NFCReaderError, nfcError.code == .readerSessionInvalidationErrorUserCanceled {
+                self.session = nil
+                return
+            }
             self.errorMessage = error.localizedDescription
             self.session = nil
         }
@@ -51,25 +62,38 @@ final class NFCManager: NSObject, ObservableObject, NFCNDEFReaderSessionDelegate
             }
             return
         }
+
         var ra: String?
         var name: String?
+
         for record in firstMessage.records {
             if record.typeNameFormat == .nfcWellKnown,
                let typeString = String(data: record.type, encoding: .utf8),
                typeString == "T" {
                 let payload = record.payload
-                if payload.count > 3 {
-                    let textData = payload.advanced(by: 3)
-                    if let text = String(data: textData, encoding: .utf8) {
-                        if ra == nil {
-                            ra = text
-                        } else if name == nil {
-                            name = text
+                // Decodificação padrão NDEF Text Record:
+                // O byte 0 contém o tamanho do código de idioma nos bits 0..5 (status & 0x3F)
+                if !payload.isEmpty {
+                    let status = payload[0]
+                    let tamanhoIdioma = Int(status & 0x3F)
+                    let headerOffset = 1 + tamanhoIdioma
+                    if payload.count > headerOffset {
+                        let textData = payload.subdata(in: headerOffset..<payload.count)
+                        // A codificação pode ser UTF-8 ou UTF-16 (bit 7 do status), UTF-8 por padrão
+                        let isUTF16 = (status & 0x80) != 0
+                        let encoding: String.Encoding = isUTF16 ? .utf16 : .utf8
+                        if let text = String(data: textData, encoding: encoding) {
+                            if ra == nil {
+                                ra = text
+                            } else if name == nil {
+                                name = text
+                            }
                         }
                     }
                 }
             }
         }
+
         DispatchQueue.main.async {
             if let ra = ra {
                 self.handleScannedRA(ra, name: name ?? "")
