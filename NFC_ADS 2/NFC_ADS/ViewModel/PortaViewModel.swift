@@ -89,6 +89,7 @@ final class PortaViewModel: ObservableObject {
         do {
             ultimo = try await APIClient.shared.registrarPresenca(sessaoId: sessao.sessaoId, ra: raLimpo,
                                                                  saida: modoSaida, cartao: cartao)
+            await atualizarSessaoAtual()
         } catch {
             if case ApiErro.naoAutenticado = error {
                 logout()
@@ -104,6 +105,7 @@ final class PortaViewModel: ObservableObject {
         defer { carregando = false }
         do {
             ultimo = try await APIClient.shared.registrarExtra(sessaoId: sessao.sessaoId, ra: ra, nome: nome)
+            await atualizarSessaoAtual()
         } catch {
             if case ApiErro.naoAutenticado = error {
                 logout()
@@ -119,11 +121,20 @@ final class PortaViewModel: ObservableObject {
         defer { carregando = false }
         do {
             ultimo = try await APIClient.shared.inscreverNaPorta(sessaoId: sessao.sessaoId, ra: ra)
+            await atualizarSessaoAtual()
         } catch {
             if case ApiErro.naoAutenticado = error {
                 logout()
             }
             erro = error.localizedDescription
+        }
+    }
+
+    private func atualizarSessaoAtual() async {
+        guard let atual = sessaoAtual else { return }
+        if let lista = try? await APIClient.shared.sessoesDoDia() {
+            sessoes = lista
+            sessaoAtual = lista.first { $0.sessaoId == atual.sessaoId } ?? atual
         }
     }
 }

@@ -26,6 +26,9 @@ struct SessoesView: View {
                     List(vm.sessoes) { sessao in
                         NavigationLink(destination: LeituraView(vm: vm).onAppear {
                             vm.sessaoAtual = sessao
+                            vm.ultimo = nil
+                            vm.ultimoRA = nil
+                            vm.erro = nil
                         }) {
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack {
