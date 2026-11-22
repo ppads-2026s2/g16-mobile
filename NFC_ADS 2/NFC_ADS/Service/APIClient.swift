@@ -18,8 +18,11 @@ final class APIClient {
     static let shared = APIClient()
     private init() {}
 
-    /// Troque pelo endereço do Render (ou o IP do computador em desenvolvimento).
-    var baseURL = URL(string: "https://SEU-SERVICO.onrender.com")!
+    #if DEBUG
+    var baseURL = URL(string: "http://localhost:8080")!   // troque pelo IP da sua rede se rodar em iPhone físico
+    #else
+    var baseURL = URL(string: "https://auditorio-inteligente.onrender.com")!
+    #endif
     var token: String?
 
     private let decoder = JSONDecoder()
