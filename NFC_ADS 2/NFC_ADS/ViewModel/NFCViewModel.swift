@@ -22,16 +22,12 @@ final class NFCViewModel: NSObject, ObservableObject {
 
     override init() {
         super.init()
-        // Combina RA e Nome emitidos pelo NFCManager
-        nfcManager.$scannedRA
-            .combineLatest(nfcManager.$scannedName)
-            .compactMap { ra, name -> Student? in
-                guard let ra = ra else { return nil }
-                return Student(name: name ?? "", ra: ra)
-            }
+        // Recebe a leitura completa emitida pelo NFCManager
+        nfcManager.$leitura
+            .compactMap { $0 }
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] student in
-                self?.student = student
+            .sink { [weak self] aluno in
+                self?.student = aluno
                 self?.isScanning = false
             }
             .store(in: &cancellables)

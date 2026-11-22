@@ -3,8 +3,7 @@ import CoreNFC
 import Combine
 
 final class NFCManager: NSObject, ObservableObject, NFCNDEFReaderSessionDelegate {
-    @Published var scannedRA: String?
-    @Published var scannedName: String?
+    @Published var leitura: Student?
     @Published var errorMessage: String?
 
     private var session: NFCNDEFReaderSession?
@@ -37,8 +36,7 @@ final class NFCManager: NSObject, ObservableObject, NFCNDEFReaderSessionDelegate
             return
         }
 
-        self.scannedRA = limpoRA
-        self.scannedName = trimmedName
+        self.leitura = Student(name: trimmedName, ra: limpoRA)
         print("[NFC] RA \(limpoRA) e Nome \(trimmedName) lidos.")
     }
 
