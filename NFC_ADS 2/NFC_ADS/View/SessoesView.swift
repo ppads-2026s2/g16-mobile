@@ -90,13 +90,19 @@ struct SessoesView: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     if let user = vm.usuarioLogado {
-                        VStack(alignment: .leading) {
-                            Text(user.nome)
-                                .font(.ui(DesignTypography.textoXS))
-                                .bold()
-                            Text(user.papel)
-                                .font(.ui(DesignTypography.textoXS))
-                                .foregroundColor(.corTextoSec)
+                        HStack(spacing: 8) {
+                            Image(systemName: "person.crop.circle.fill")
+                                .font(.system(size: 24))
+                                .foregroundColor(.corMarca)
+
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(user.nome)
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundColor(.corTexto)
+                                Text(user.papel)
+                                    .font(.system(size: 11))
+                                    .foregroundColor(.corTextoSec)
+                            }
                         }
                     }
                 }
@@ -105,7 +111,7 @@ struct SessoesView: View {
                     Button("Sair") {
                         vm.logout()
                     }
-                    .font(.ui(DesignTypography.textoSM))
+                    .font(.system(size: 14, weight: .medium))
                     .foregroundColor(.corMarca)
                 }
             }
