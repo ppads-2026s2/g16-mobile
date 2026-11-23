@@ -52,12 +52,18 @@ struct LeituraView: View {
                     .shadow(color: Color.black.opacity(0.06), radius: 6, x: 0, y: 2)
                 }
 
-                // Seletor de Modo: Entrada / Saída
-                Picker("Tipo de Acesso", selection: $vm.modoSaida) {
-                    Text("Entrada").tag(false)
-                    Text("Saída").tag(true)
+                // Seletor de Modo: Registrar Entrada vs Registrar Saída
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Operação a registrar no cartão/RA:")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(.corTextoSec)
+
+                    Picker("Tipo de Acesso", selection: $vm.modoSaida) {
+                        Text("Registrar Entrada").tag(false)
+                        Text("Registrar Saída").tag(true)
+                    }
+                    .pickerStyle(.segmented)
                 }
-                .pickerStyle(.segmented)
 
                 // Feedback da Última Leitura
                 if let r = vm.ultimo {
